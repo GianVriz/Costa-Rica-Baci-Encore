@@ -20,13 +20,14 @@ The script stops with a clear message if a file or a year is missing.
 The BACI files are too large to be stored in this repository, so download them
 from the CEPII website:
 
-1. Go to <http://www.cepii.fr/CEPII/en/bdd_modele/bdd.asp> and open **BACI**.
-2. Download the **HS02** release, **version 202601**.
+1. Go to the BACI page on the CEPII website:
+   <https://www.cepii.fr/CEPII/en/bdd_modele/presentation.asp?id=37>.
+2. In the **Download** section, download the **HS02** release, **version 202601** (released January 2026).
 3. Unzip it and copy the 23 yearly files (`BACI_HS02_Y2002_V202601.csv` to
    `BACI_HS02_Y2024_V202601.csv`) and `product_codes_HS02_V202601.csv` into
    `data/BACI_02/`.
 
-Use version 202601: BACI versions differ slightly, and the article's numbers
+Use version 202601 (January 2026): BACI versions differ slightly, and the article's numbers
 come from this one.
 
 - **Columns used:** `t` year, `i` exporter, `j` importer, `k` HS 2002 product
@@ -44,7 +45,7 @@ is available from the authors on request.
 
 The file has one row per HS 2002 six-digit product, with its ISIC Rev. 4
 activity and that activity's ENCORE materiality rating for 25 ecosystem
-services:
+services. The ratings come from the **October 2024** version of ENCORE.
 
 - Key columns: `HS_2002_Code`, `ISIC_Rev4_Code`.
 - Columns 11–35 hold the 25 ENCORE services, in the order listed in
