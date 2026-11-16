@@ -17,7 +17,7 @@ and tracks the export value-weighted CMR of Costa Rica from 2002 to 2024.
 ├── Costa_Rica_ENCORE_Article_Reproducibility.Rmd   # reproduces all article results
 ├── paper/                    # working paper (PDF)
 ├── data/                     # put the data here (not included, see below)
-│   ├── BACI_02/              # BACI HS02 V202601: download from CEPII
+│   ├── BACI_02/              # BACI HS02 V202601 (January 2026): download from CEPII
 │   └── HS2002_ISIC_ENCORE_Dependencies.csv   # mapping: available from the authors on request
 ├── R/
 │   ├── install_packages.R    # installs the R packages used
@@ -78,24 +78,16 @@ To run the analysis for another country, change `country_code`,
 
 The data are not stored in this repository. Two inputs are needed:
 
-1. **BACI trade data (CEPII), HS02, version 202601.** The files are too large
+1. **BACI trade data (CEPII), HS02, version 202601 (January 2026 release).** The files are too large
    for GitHub. Download them from the CEPII website,
-   <http://www.cepii.fr/CEPII/en/bdd_modele/bdd.asp>, and unzip the 23 yearly
+   <https://www.cepii.fr/CEPII/en/bdd_modele/presentation.asp?id=37>, and unzip the 23 yearly
    files (2002–2024) and `product_codes_HS02_V202601.csv` into `data/BACI_02/`.
-2. **HS 2002 → ISIC Rev. 4 → ENCORE mapping**
+2. **HS 2002 → ISIC Rev. 4 → ENCORE mapping**, built on the October 2024 version of ENCORE
    (`data/HS2002_ISIC_ENCORE_Dependencies.csv`). Available from the authors on
    request.
 
 See [`data/README.md`](data/README.md) for the expected folder layout, file
 structure and licences.
-
-## Citation
-
-If you use the code or data, please cite the working paper (see
-[`CITATION.cff`](CITATION.cff)) together with the original data sources:
-
-- Gaulier, G. and Zignago, S. (2010). *BACI: International Trade Database at the Product-Level. The 1994–2007 Version.* CEPII Working Paper No. 2010-23.
-- ENCORE: Exploring Natural Capital Opportunities, Risks and Exposure. Global Canopy, UNEP FI and UNEP-WCMC. <https://encorenature.org>. DOI: 10.34892/dz3x-y059.
 
 ## Licence
 
