@@ -1,0 +1,1601 @@
+---
+title: "Article Reproducibility Script"
+subtitle: "Mapping Export Dependency on Ecosystem Services: A BACI-ENCORE Methodology Applied to Costa Rica (2002–2024)"
+author: "Gian Luca Vriz, Leander Raes, Juha Siikamaki and Theodor Cojoianu"
+date: "`r Sys.Date()`"
+params:
+  country_code: 188          # BACI exporter code (ISO 3166-1 numeric) for Costa Rica
+  country_name: "Costa Rica"
+  country_iso3: "CRI"        # prefix of the output file names
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: show
+---
+
+<!-- The Rmd sits in the repository root, so data/ and outputs/ resolve from there. -->
+
+```{r helpers, include = FALSE}
+# Output folders
+out_dir <- "outputs/article"
+fig_dir <- file.path(out_dir, "figures")
+dir.create(fig_dir, recursive = TRUE, showWarnings = FALSE)
+
+# Number register: every number quoted in the article is recorded with rec()
+# and written to outputs/article/article_numbers.csv at the end.
+.num_env <- new.env()
+.num_env$rows <- list()
+
+rec <- function(section, quantity, value, digits = NULL) {
+  if (is.numeric(value) && !is.null(digits)) {
+    value <- formatC(value, format = "f", digits = digits, big.mark = ",")
+  }
+  .num_env$rows[[length(.num_env$rows) + 1]] <- data.frame(
+    Section  = section,
+    Quantity = quantity,
+    Value    = as.character(value),
+    stringsAsFactors = FALSE
+  )
+  invisible(value)
+}
+
+show_section <- function(section) {
+  rows <- do.call(rbind, .num_env$rows)
+  knitr::kable(rows[rows$Section == section, c("Quantity", "Value")],
+               row.names = FALSE, col.names = c("Quantity", "Value"))
+}
+
+# Saves each figure as PNG and PDF in outputs/article/figures/.
+# width/height are in inches. print_width is the relative width the figure
+# takes on the printed page (recorded in figures_manifest.csv for the LaTeX
+# source). drop_caption = TRUE removes the in-plot formula caption, which the
+# article gives in the figure note instead.
+.fig_manifest <- list()
+save_figure <- function(p, num, name, width, height,
+                        print_width = 1, drop_caption = FALSE) {
+  if (drop_caption) p <- p + labs(caption = NULL)
+  stem <- file.path(fig_dir, sprintf("%s_Fig%s_%s", params$country_iso3, num, name))
+  ggsave(paste0(stem, ".png"), p, width = width, height = height,
+         units = "in", dpi = 192, bg = "white")
+  pdf_device <- if (capabilities("cairo")) cairo_pdf else "pdf"
+  ggsave(paste0(stem, ".pdf"), p, width = width, height = height,
+         units = "in", device = pdf_device)
+  .fig_manifest[[length(.fig_manifest) + 1]] <<- data.frame(
+    figure = num, file = basename(stem), width_in = width,
+    height_in = height, print_width = print_width
+  )
+  write.csv(do.call(rbind, .fig_manifest),
+            file.path(fig_dir, "figures_manifest.csv"), row.names = FALSE)
+  cat(sprintf("Figure %s saved: %s.png / .pdf\n", num, stem))
+}
+```
+
+# Scope of this script
+
+The following script was developed to reproduce the results presented in the article, *A BACI-ENCORE Methodology Applied to Costa Rica (2002--2024)*.
+
+  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Article item                                                      Article section   Chunk in this file       Output file(s) in `outputs/article/figures/`
+  ----------------------------------------------------------------- ----------------- ------------------------ ----------------------------------------------------------------------------
+  Data counts (transactions, products, destinations)                3.1               `numbers_3_1`            ---
+
+  **Figure 1** Top 5 products per year (share of total exports)     4.1               `fig1_top5`              `CRI_Fig1_top5_products_by_year.png/.pdf`
+
+  **Figure 2** Sectoral composition of exports                      4.1               `fig2_sector_share`      `CRI_Fig2_sector_share_area.png/.pdf`
+
+  **Figure 3** HHI-based diversification measure (1 − HHI)          4.1               `fig3_diversification`   `CRI_Fig3_trade_diversification.png/.pdf`
+
+  **Figure 4** Dependency heatmap, lowest vs highest CMR products   4.2               `fig4_heatmap`           `CRI_Fig4_dependency_heatmap.png/.pdf`
+
+  **Table 1** Dependency categories, all services, 2002--2024       4.2               `table1_categories`      `outputs/article/Table1_dependency_categories.csv`
+
+  Product shares by CMR class (63.2 / 31.4 / 5.4 %)                 4.3               `numbers_cmr_classes`    ---
+
+  **Figure 5** Export value-weighted CMR                            4.3               `fig5_cmr_evolution`     `CRI_Fig5_cmr_temporal_evolution.png/.pdf`
+
+  **Figure 6** Year-over-year change in CMR                         4.3               `fig6_yoy`               `CRI_Fig6_year_over_year_changes.png/.pdf`
+
+  **Figure 7** CMR vs diversification correlation                   4.3               `fig7_correlation`       `CRI_Fig7_cmr_diversification_correlation.png/.pdf`
+
+  **Figure 8** Contribution by HS chapter and year                  4.4               `fig8_chapter_heatmap`   `CRI_Fig8_evolution_heatmap.png/.pdf`
+
+  **Figure B1** Main CMR vs CMR excluding cultural services         App. B            `figB1_comparison`       `CRI_FigB1_cmr_full_vs_excl_cultural.png/.pdf`
+
+  **Table A1** HS-to-ISIC mapping breakdown                         App. A            *not in this file*       produced by the HS→ISIC mapping pipeline that builds the ENCORE input file
+  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+# Data requirements
+
+Place the following files in `data/` (paths as used by the code):
+
+1.  **BACI HS02 V202601** (CEPII), in `data/BACI_02/`:
+    -   `BACI_HS02_Y2002_V202601.csv` ... `BACI_HS02_Y2024_V202601.csv` (23 files)
+    -   `product_codes_HS02_V202601.csv`
+    -   Download: <http://www.cepii.fr/CEPII/en/bdd_modele/bdd.asp>. The files are too large for this repository: download them from the CEPII website and unzip them into `data/BACI_02/`.
+2.  **HS2002 → ISIC Rev. 4 → ENCORE dependency file**: `data/HS2002_ISIC_ENCORE_Dependencies.csv`
+    -   Not included in this repository; available from the authors on request.
+    -   Columns 11--35 hold the 25 ENCORE ecosystem services, in the order listed in `service_names` below.
+
+```{r setup_paths}
+library(data.table)
+library(readr)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(stringr)
+library(tidytext)
+library(scales)
+library(ggnewscale)
+library(knitr)
+baci_dir    <- "data/BACI_02"
+encore_file <- "data/HS2002_ISIC_ENCORE_Dependencies.csv"
+if (!dir.exists(baci_dir))
+  stop("BACI directory not found: ", baci_dir)
+if (!file.exists(encore_file))
+  stop("ENCORE dependency file not found: ", encore_file)
+missing_years <- Filter(function(y) {
+  !file.exists(file.path(baci_dir, sprintf("BACI_HS02_Y%d_V202601.csv", y)))
+}, 2002:2024)
+if (length(missing_years) > 0) {
+  stop(
+    "Missing BACI years: ",
+    paste(missing_years, collapse = ", "),
+    " -- article results cover 2002-2024 and cannot be reproduced without them."
+  )
+}
+```
+# Data preparation
+
+## BACI trade data
+
+```{r baci_read}
+read_baci_country <- function(years, baci_dir, country_code) {
+  all_data <- list()
+  for (year in years) {
+    filename <- file.path(baci_dir, sprintf("BACI_HS02_Y%d_V202601.csv", year))
+    if (!file.exists(filename))
+      next
+    baci_year <- fread(filename, select = c("t", "i", "j", "k", "v", "q"))
+    baci_year[, hs6 := sprintf("%06d", as.numeric(k))]
+    baci_year <- baci_year[i == country_code]
+    setnames(
+      baci_year,
+      old = c("t", "i", "j", "k", "v", "q"),
+      new = c(
+        "year",
+        "exporter",
+        "importer",
+        "hs6_orig",
+        "value_1000usd",
+        "quantity_tons"
+      )
+    )
+    baci_year[, hs6_orig := NULL]
+    baci_year[, value_usd := value_1000usd * 1000]
+    all_data[[as.character(year)]] <- baci_year
+  }
+  rbindlist(all_data, fill = TRUE)
+}
+country_exports <- read_baci_country(2002:2024, baci_dir, params$country_code)
+product_codes <- fread(file.path(baci_dir, "product_codes_HS02_V202601.csv"))
+setnames(
+  product_codes,
+  old = names(product_codes),
+  new = c("hs6", "product_description")
+)
+product_codes[, hs6 := sprintf("%06d", as.numeric(hs6))]
+country_exports <- merge(country_exports,
+                         product_codes,
+                         by = "hs6",
+                         all.x = TRUE)
+```
+```{r numbers_3_1}
+# Section 3.1: dataset size
+rec("3.1",
+    "Export transactions (rows), 2002-2024",
+    nrow(country_exports),
+    0)
+rec("3.1",
+    "Unique HS6 products exported",
+    uniqueN(country_exports$hs6),
+    0)
+rec("3.1",
+    "Destination countries",
+    uniqueN(country_exports$importer),
+    0)
+show_section("3.1")
+```
+## ENCORE dependencies and Consolidated Materiality Rating (CMR)
+
+```{r encore_cmr}
+Dependence_dataset_combined <- read_csv(encore_file, show_col_types = FALSE)
+Dependence_dataset_combined <- Dependence_dataset_combined[!is.na(Dependence_dataset_combined$ISIC_Rev4_Code), ]
+Dependence_dataset_combined <- Dependence_dataset_combined %>%
+  mutate(hs6 = sprintf("%06d", as.numeric(HS_2002_Code)))
+# "ND" (No Data) -> NaN, which becomes NA after the conversion below
+Dependence_dataset_combined[] <- lapply(Dependence_dataset_combined, function(x) {
+  if (is.character(x) | is.factor(x)) {
+    x <- as.character(x)
+    x[x == "ND"] <- NaN
+  }
+  x
+})
+levels_map <- c(
+  "N/A" = 0,
+  "VL" = 1,
+  "L" = 2,
+  "M" = 3,
+  "H" = 4,
+  "VH" = 5
+)
+cols_to_convert <- colnames(Dependence_dataset_combined)[11:35]   # 25 ENCORE services
+# Integrity check: every rating cell must be a known ENCORE label (or ND/missing);
+# any other spelling would otherwise be silently treated as "No Data".
+raw_labels <- unique(unlist(lapply(
+  Dependence_dataset_combined[cols_to_convert], as.character
+)))
+unknown_labels <- setdiff(raw_labels[!is.na(raw_labels)], c(names(levels_map), "NaN"))
+Dependence_dataset_combined[cols_to_convert] <- lapply(Dependence_dataset_combined[cols_to_convert], function(x)
+  levels_map[as.character(x)])
+# Display names, in the same order as cols_to_convert
+service_names <- c(
+  "Other provisioning services Animal based energy",
+  "Biomass provisioning services",
+  "Solid waste remediation services",
+  "Soil and sediment retention services",
+  "Water purification services",
+  "Soil quality regulation services",
+  "Other regulating dilution by atmosphere and ecosystems",
+  "Biological control services",
+  "Air filtration services",
+  "Flood mitigation services",
+  "Genetic material services",
+  "Global climate regulation services",
+  "Water supply services",
+  "Nursery population and habitat maintenance services",
+  "Noise attenuation services",
+  "Other regulating mediation of sensory impacts",
+  "Local micro and meso climate regulation services",
+  "Pollination services",
+  "Storm mitigation services",
+  "Water flow regulation services",
+  "Rainfall pattern regulation services",
+  "Recreation related services",
+  "Visual amenity services",
+  "Education scientific and research services",
+  "Spiritual artistic and symbolic services"
+)
+# Water supply (13th service) excluded to avoid double counting (Section 3.2).
+water_supply_col <- cols_to_convert[13]
+cols_for_consolidated <- setdiff(cols_to_convert, water_supply_col)
+Dependence_dataset_combined <- Dependence_dataset_combined %>%
+  rowwise() %>%
+  mutate(
+    .n_dependent = sum(!is.na(c_across(
+      all_of(cols_for_consolidated)
+    )) &
+      c_across(all_of(
+        cols_for_consolidated
+      )) > 0),
+    n_services_consolidated = sum(!is.na(c_across(
+      all_of(cols_for_consolidated)
+    ))),
+    Score1 = .n_dependent / n_services_consolidated,
+    # breadth
+    Score2 = mean(c_across(all_of(
+      cols_for_consolidated
+    )), na.rm = TRUE) / 5,
+    # avg intensity
+    Score3 = max(c_across(all_of(
+      cols_for_consolidated
+    )), na.rm = TRUE) / 5,
+    # peak
+    D_consolidated = (Score1 + Score2 + Score3) / 3
+  ) %>%
+  ungroup() %>%
+  select(-.n_dependent)
+n_dup_hs6 <- sum(duplicated(Dependence_dataset_combined$hs6))
+```
+## Data integrity checks
+
+These checks are printed and the script stops if any of them fails.
+
+```{r integrity_checks}
+norm <- function(x)
+  tolower(gsub("[^a-z]", "", tolower(x)))
+first_word <- function(x)
+  sub(" .*", "", tolower(trimws(gsub("[^A-Za-z ]", " ", x))))
+pos_match <- first_word(cols_to_convert) == first_word(service_names)
+checks <- tibble::tribble(
+  ~ check,
+  ~ result,
+  ~ pass,
+  "25 service columns found (11:35)",
+  as.character(length(cols_to_convert)),
+  length(cols_to_convert) == 25,
+  "Column headers match expected service order (first word)",
+  if (all(pos_match))
+    "all 25 match"
+  else
+    paste("mismatch at:", paste(which(!pos_match), collapse = ", ")),
+  all(pos_match),
+  "Column 13 is Water supply",
+  water_supply_col,
+  grepl("supply", water_supply_col, ignore.case = TRUE),
+  "Last four columns are the cultural services",
+  paste(tail(cols_to_convert, 4), collapse = " | "),
+  all(
+    grepl(
+      "recreat|visual|educat|spiritual",
+      tail(cols_to_convert, 4),
+      ignore.case = TRUE
+    )
+  ),
+  "Unrecognised rating labels",
+  if (length(unknown_labels))
+    paste(unknown_labels, collapse = ", ")
+  else
+    "none",
+  length(unknown_labels) == 0,
+  "Duplicated HS6 codes in ENCORE file",
+  as.character(n_dup_hs6),
+  n_dup_hs6 == 0,
+  "Products with no CMR (all services ND)",
+  as.character(sum(
+    is.na(Dependence_dataset_combined$D_consolidated)
+  )),
+  TRUE
+)
+knitr::kable(checks, col.names = c("Check", "Result", "Pass"))
+```
+```{r integrity_stop}
+if (!all(checks$pass)) {
+  stop("Data integrity check failed: ",
+       paste(checks$check[!checks$pass], collapse = "; "))
+}
+```
+## Merge trade and dependency data
+
+The only unmatched Harmonised System (HS) code is 271000, corresponding to petroleum oils and oils obtained from bituminous minerals. This code is absent from both the HS 2002 and HS 2022 editions because the World Customs Organization (WCO) discontinued the original subheading and subdivided it into multiple subheadings, starting with the HS 2002 edition.
+
+```{r merge_data}
+Country_tot <- as.data.frame(country_exports)
+colnames(Country_tot)[which(names(Country_tot) == "year")] <- "refYear"
+colnames(Country_tot)[which(names(Country_tot) == "hs6")] <- "Product_Code"
+colnames(Country_tot)[which(names(Country_tot) == "value_usd")] <- "primaryValue"
+colnames(Country_tot)[which(names(Country_tot) == "product_description")] <- "cmdDesc"
+merged_data <- inner_join(Country_tot,
+                          Dependence_dataset_combined,
+                          by = c("Product_Code" = "hs6"))
+# Section 3.1: transactions matched to ENCORE (basis of all results except Figures 1 and 3)
+rec("3.1-matched",
+    "Transactions matched to ENCORE",
+    nrow(merged_data),
+    0)
+rec(
+  "3.1-matched",
+  "Matched transactions (% of BACI rows)",
+  nrow(merged_data) / nrow(country_exports) * 100,
+  1
+)
+rec(
+  "3.1-matched",
+  "Unmatched export value (% of total)",
+  100 * sum(Country_tot$primaryValue[!Country_tot$Product_Code %in% Dependence_dataset_combined$hs6]) /
+    sum(Country_tot$primaryValue),
+  2
+)
+show_section("3.1-matched")
+```
+```{r cmr_by_year}
+# Export value-weighted CMR by year (Section 3.2; used by Figures 5, 6, 7, B1)
+summary_data_year <- merged_data %>%
+  group_by(refYear) %>%
+  summarise(
+    weighted_primary = sum(primaryValue * D_consolidated, na.rm = TRUE) /
+      sum(primaryValue[!is.na(D_consolidated)], na.rm = TRUE)
+  ) %>%
+  ungroup()
+```
+# Section 4.1 --- Export structure
+
+## Figure 1 --- Top 5 products per year
+
+Bar lengths are each product's share of **total exports** in that year (all HS6 products exported by the country).
+
+```{r fig1_top5}
+Country_tot_items <- Country_tot %>%
+  group_by(refYear, Product_Code, cmdDesc) %>%
+  summarise(Overall_primary_value = sum(primaryValue, na.rm = TRUE),
+            .groups = "drop")
+# Share of TOTAL exports: the denominator is computed over all products
+# before keeping the top 5 per year.
+top5_HS_per_year <- Country_tot_items %>%
+  mutate(
+    cmdDesc_short = str_trunc(cmdDesc, 30),
+    HS_label = paste0(Product_Code, ": ", cmdDesc_short)
+  ) %>%
+  group_by(refYear) %>%
+  mutate(Overall_primary_value_pct = Overall_primary_value / sum(Overall_primary_value) * 100) %>%
+  slice_max(order_by = Overall_primary_value, n = 5) %>%
+  ungroup()
+p_fig1 <- ggplot(
+  top5_HS_per_year,
+  aes(
+    x = reorder_within(Product_Code, Overall_primary_value_pct, refYear),
+    y = Overall_primary_value_pct,
+    fill = HS_label
+  )
+) +
+  geom_col(show.legend = TRUE) +
+  facet_wrap( ~ refYear, scales = "free_y", ncol = 5) +
+  coord_flip() +
+  scale_x_reordered() +
+  labs(
+    title = paste0(
+      "Top 5 HS Codes per Year by Share of Total Exports - ",
+      params$country_name
+    ),
+    x = "HS Code",
+    y = "Share of Total Exports (%)",
+    fill = "HS Code"
+  ) +
+  theme_minimal(base_size = 24) +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(size = 42),
+    legend.text = element_text(size = 34),
+    legend.title = element_text(size = 30),
+    axis.text = element_text(size = 28),
+    legend.key.width = unit(6, "cm"),
+    axis.title = element_text(size = 30),
+    strip.text = element_text(size = 28)
+  )
+save_figure(p_fig1,
+            "1",
+            "top5_products_by_year",
+            width = 48,
+            height = 30)
+```
+```{r fig1_show, fig.width=48, fig.height=30}
+p_fig1
+```
+```{r fig1_numbers}
+share_total <- function(code, yr) {
+  d <- Country_tot_items %>% filter(refYear == yr)
+  sum(d$Overall_primary_value[d$Product_Code == code]) / sum(d$Overall_primary_value) * 100
+}
+fig1_checks <- tribble(
+  ~ code,
+  ~ yr,
+  "080300",
+  2002,
+  "080430",
+  2002,
+  "854221",
+  2002,
+  "854221",
+  2024,
+  "901839",
+  2002,
+  "901839",
+  2024,
+  "080300",
+  2024
+)
+for (r in seq_len(nrow(fig1_checks))) {
+  cc <- fig1_checks$code[r]
+  yy <- fig1_checks$yr[r]
+  rec("4.1-Fig1",
+      sprintf("HS %s, %d: %% of total exports", cc, yy),
+      share_total(cc, yy),
+      2)
+}
+# Rank-1 product each year
+rank1 <- top5_HS_per_year %>% group_by(refYear) %>%
+  slice_max(Overall_primary_value, n = 1) %>% ungroup()
+rec("4.1-Fig1",
+    "Rank-1 product by year",
+    paste(paste0(rank1$refYear, ":", rank1$Product_Code), collapse = "; "))
+show_section("4.1-Fig1")
+```
+## Figure 2 --- Sectoral composition
+
+```{r fig2_sector_share}
+merged_data <- merged_data %>%
+  mutate(
+    hs2_chapter = substr(Product_Code, 1, 2),
+    sector = factor(
+      case_when(
+        hs2_chapter %in% sprintf("%02d", 1:24)  ~ "Ag-Fi-Fo Products",
+        hs2_chapter %in% sprintf("%02d", 90:92) ~ "Precision & Medical Instruments",
+        hs2_chapter %in% sprintf("%02d", 84:85) ~ "Machinery & Electrical Equipment",
+        TRUE                                    ~ "Others"
+      ),
+      levels = c(
+        "Others",
+        "Machinery & Electrical Equipment",
+        "Precision & Medical Instruments",
+        "Ag-Fi-Fo Products"
+      )
+    )
+  )
+sector_share_data <- merged_data %>%
+  group_by(refYear, sector) %>%
+  summarise(sector_value = sum(primaryValue, na.rm = TRUE),
+            .groups = "drop") %>%
+  group_by(refYear) %>%
+  mutate(share_pct = sector_value / sum(sector_value) * 100) %>%
+  ungroup()
+p_fig2 <- ggplot(sector_share_data, aes(x = refYear, y = share_pct, fill = sector)) +
+  geom_area(alpha = 0.85, position = "stack") +
+  scale_fill_manual(
+    values = c(
+      "Others" = "#3182bd",
+      "Machinery & Electrical Equipment" = "#756bb1",
+      "Precision & Medical Instruments" = "#e6550d",
+      "Ag-Fi-Fo Products" = "#31a354"
+    ),
+    name = "Sector",
+    labels = function(x)
+      stringr::str_wrap(x, width = 28)
+  ) +
+  scale_x_continuous(breaks = scales::pretty_breaks(n = 10)) +
+  scale_y_continuous(
+    labels = scales::percent_format(scale = 1),
+    breaks = seq(0, 100, 20),
+    expand = expansion(mult = c(0, 0.02))
+  ) +
+  guides(fill = guide_legend(
+    nrow = 2,
+    byrow = TRUE,
+    override.aes = list(alpha = 1)
+  )) +
+  labs(
+    title = "Sectoral Composition of Exports Over Time",
+    subtitle = paste0(
+      "Ag-Fi-Fo Products (HS 01-24), ",
+      "Machinery & Electrical Equipment (HS 84–85), and ",
+      "Precision & Medical Instruments (HS 90–92) vs.Others"
+    ),
+    x = "Year",
+    y = "Share of Total Exports"
+  ) +
+  theme_minimal(base_size = 26) +
+  theme(
+    axis.text.y = element_text(size = 22),
+    axis.text.x = element_text(
+      angle = 90,
+      hjust = 1,
+      vjust = 0.5,
+      size = 20
+    ),
+    plot.title = element_text(size = 28),
+    plot.subtitle = element_text(size = 26, face = "italic")
+  )
+save_figure(p_fig2,
+            "2",
+            "sector_share_area",
+            width = 24,
+            height = 12)
+```
+```{r fig2_show, fig.width=24, fig.height=12}
+p_fig2
+```
+```{r fig2_numbers}
+sec <- function(s, y)
+  sector_share_data$share_pct[sector_share_data$sector == s &
+                                sector_share_data$refYear == y]
+agri <- sector_share_data %>% filter(sector == "Ag-Fi-Fo Products")
+mach <- sector_share_data %>% filter(sector == "Machinery & Electrical Equipment")
+rec("4.1-Fig2",
+    "Agri-food-fishing share 2002 (%)",
+    sec("Ag-Fi-Fo Products", 2002),
+    1)
+rec("4.1-Fig2",
+    "Agri-food-fishing share: year of minimum",
+    as.character(agri$refYear[which.min(agri$share_pct)]))
+rec("4.1-Fig2",
+    "Agri-food-fishing share 2024 (%)",
+    sec("Ag-Fi-Fo Products", 2024),
+    1)
+rec(
+  "4.1-Fig2",
+  "Machinery & electrical share 2002 (%)",
+  sec("Machinery & Electrical Equipment", 2002),
+  1
+)
+rec("4.1-Fig2",
+    "Machinery & electrical share: peak (%)",
+    max(mach$share_pct),
+    1)
+rec("4.1-Fig2",
+    "Machinery & electrical share: peak year",
+    as.character(mach$refYear[which.max(mach$share_pct)]))
+rec(
+  "4.1-Fig2",
+  "Machinery & electrical share 2015 (%)",
+  sec("Machinery & Electrical Equipment", 2015),
+  1
+)
+rec(
+  "4.1-Fig2",
+  "Machinery & electrical share 2024 (%)",
+  sec("Machinery & Electrical Equipment", 2024),
+  1
+)
+rec(
+  "4.1-Fig2",
+  "Precision & medical share 2002 (%)",
+  sec("Precision & Medical Instruments", 2002),
+  1
+)
+rec(
+  "4.1-Fig2",
+  "Precision & medical share 2024 (%)",
+  sec("Precision & Medical Instruments", 2024),
+  1
+)
+show_section("4.1-Fig2")
+```
+## Figure 3 --- Export diversification (1 − HHI)
+
+Export concentration is measured using the Herfindahl--Hirschman Index (HHI):
+
+$$
+HHI_t = \sum_i s_{it}^2
+$$
+
+where $s_{it}$ denotes the share of HS6 product $i$ in total exports in year $t$ (Cadot et al., 2011).
+
+The paper reports the complement of the HHI, such that higher values indicate greater export diversification:
+
+$$
+Diversification_t = 1 - \frac{HHI_t}{10{,}000}
+$$
+
+Since export shares are expressed as percentages, the HHI ranges from 0 to 10,000.
+
+```{r fig3_diversification}
+diversification_by_year <- Country_tot_items %>%
+  group_by(refYear) %>%
+  mutate(share_pct = Overall_primary_value / sum(Overall_primary_value) * 100) %>%
+  summarise(
+    HHI = sum(share_pct^2, na.rm = TRUE),
+    # 0-10,000 (shares in %)
+    HHI_share = HHI / 10000,
+    # 0-1 (concentration)
+    Diversification_Index = 1 - HHI_share,
+    # 1 - HHI (diversification)
+    .groups = "drop"
+  )
+p_fig3 <- ggplot(diversification_by_year,
+                 aes(x = refYear, y = Diversification_Index)) +
+  geom_line(linewidth = 1.5, color = "#2c7fb8") +
+  geom_point(size = 3, color = "#2c7fb8") +
+  labs(
+    title = paste0("Export Trade Diversification Over Time - ", params$country_name),
+    subtitle = "1 - HHI, where HHI is the Herfindahl-Hirschman index of export concentration (1 = fully diversified, 0 = fully concentrated)",
+    x = "Year",
+    y = "1 - HHI (diversification)"
+  ) +
+  theme_minimal(base_size = 24) +
+  theme(
+    plot.title = element_text(size = 42),
+    plot.subtitle = element_text(size = 24),
+    axis.text = element_text(size = 24),
+    axis.title = element_text(size = 28)
+  )
+save_figure(
+  p_fig3,
+  "3",
+  "trade_diversification",
+  width = 28,
+  height = 20,
+  print_width = 0.8
+)
+```
+```{r fig3_show, fig.width=28, fig.height=20}
+p_fig3
+```
+```{r fig3_numbers}
+dv <- diversification_by_year
+di <- function(y)
+  dv$Diversification_Index[dv$refYear == y]
+rec("4.1-Fig3", "1 - HHI, 2002", di(2002), 2)
+rec("4.1-Fig3",
+    "1 - HHI, 2005 / 2006 / 2007",
+    paste(sprintf("%.3f", c(
+      di(2005), di(2006), di(2007)
+    )), collapse = " / "))
+rec("4.1-Fig3",
+    "1 - HHI minimum: value",
+    min(dv$Diversification_Index),
+    2)
+rec("4.1-Fig3", "1 - HHI minimum: year", as.character(dv$refYear[which.min(dv$Diversification_Index)]))
+rec("4.1-Fig3",
+    "1 - HHI maximum: value",
+    max(dv$Diversification_Index),
+    2)
+rec("4.1-Fig3", "1 - HHI maximum: year", as.character(dv$refYear[which.max(dv$Diversification_Index)]))
+rec("4.1-Fig3", "1 - HHI, 2024", di(2024), 3)
+rng <- function(yrs) {
+  v <- dv$Diversification_Index[dv$refYear %in% yrs]
+  sprintf("%.2f-%.2f", min(v), max(v))
+}
+rec("4.1-Fig3", "1 - HHI range, 2009-2012", rng(2009:2012))
+rec("4.1-Fig3", "1 - HHI range, 2015-2024", rng(2015:2024))
+show_section("4.1-Fig3")
+```
+# Section 4.2 --- Dependency profile
+
+## Figure 4 --- Heatmap of the 10 lowest and 10 highest CMR products
+
+```{r fig4_heatmap}
+summary_data <- merged_data %>%
+  group_by(Product_Code, cmdDesc) %>%
+  summarise(D_consolidated = first(D_consolidated),
+            .groups = "drop")
+# Products are selected and ordered by CMR only; ties keep HS-code order.
+top10_data    <- summary_data %>% arrange(desc(D_consolidated), Product_Code) %>% slice_head(n = 10)
+bottom10_data <- summary_data %>% arrange(D_consolidated, Product_Code) %>% slice_head(n = 10)
+merged_data_restricted <- merged_data[merged_data$Product_Code %in%
+                                        c(top10_data$Product_Code, bottom10_data$Product_Code), ]
+hs_order <- merged_data_restricted %>%
+  distinct(Product_Code, D_consolidated) %>%
+  arrange(D_consolidated, Product_Code)
+merged_data_restricted$CMR <- round(merged_data_restricted$D_consolidated, 3)
+var_labels <- tibble(
+  Variable = c(cols_to_convert, "CMR"),
+  Label    = c(service_names, "Consolidated Materiality Rating")
+)
+bin_levels_heat <- c("ND",
+                     "No Dependence",
+                     "Very Low",
+                     "Low",
+                     "Medium",
+                     "High",
+                     "Very High")
+long_data <- merged_data_restricted %>%
+  pivot_longer(
+    cols = all_of(cols_to_convert),
+    names_to = "Variable",
+    values_to = "Value"
+  ) %>%
+  left_join(var_labels, by = "Variable") %>%
+  mutate(
+    ValueBin = case_when(
+      is.na(Value)           ~ "ND",
+      Value >= 0 & Value < 1 ~ "No Dependence",
+      Value >= 1 & Value < 2 ~ "Very Low",
+      Value >= 2 & Value < 3 ~ "Low",
+      Value >= 3 & Value < 4 ~ "Medium",
+      Value >= 4 & Value < 5 ~ "High",
+      Value >= 5             ~ "Very High"
+    ),
+    ValueBin = factor(ValueBin, levels = bin_levels_heat),
+    Product_Code = factor(Product_Code, levels = hs_order$Product_Code),
+    # Services alphabetical from the bottom, CMR summary row on top
+    Variable = factor(Variable, levels = c(cols_to_convert[order(service_names)], "CMR"))
+  )
+cmr_labels <- merged_data_restricted %>%
+  distinct(Product_Code, CMR) %>%
+  mutate(
+    Variable = factor("CMR", levels = levels(long_data$Variable)),
+    Product_Code = factor(Product_Code, levels = hs_order$Product_Code)
+  )
+p_fig4 <- ggplot(long_data, aes(x = Product_Code, y = Variable)) +
+  geom_tile(aes(fill = ValueBin), color = "white") +
+  geom_tile(
+    data = cmr_labels,
+    aes(x = Product_Code, y = Variable),
+    fill = "white",
+    colour = "grey70"
+  ) +
+  geom_text(
+    data = cmr_labels,
+    aes(
+      x = Product_Code,
+      y = Variable,
+      label = sprintf("%.1f", CMR)
+    ),
+    size = 6.5,
+    fontface = "bold",
+    colour = "black"
+  ) +
+  scale_fill_manual(
+    values = c(
+      "ND" = "#999999",
+      "No Dependence" = "#1B5E20",
+      "Very Low" = "#313695",
+      "Low" = "#4575b4",
+      "Medium" = "#fee090",
+      "High" = "#f46d43",
+      "Very High" = "#a50026"
+    ),
+    name = "Dependence Level"
+  ) +
+  scale_y_discrete(labels = setNames(var_labels$Label, var_labels$Variable)) +
+  labs(
+    title = "Ecosystem Service Dependencies: Highest vs. Lowest CMR Products",
+    subtitle = "Products ordered by Consolidated Materiality Rating (low left → high right); top row = CMR summary",
+    x = "HS Code (Low CMR → High CMR)",
+    y = "Ecosystem Service"
+  ) +
+  theme_minimal(base_size = 24) +
+  theme(
+    axis.text.y = element_text(size = 20),
+    axis.text.x = element_text(
+      angle = 90,
+      hjust = 1,
+      vjust = 0.5,
+      size = 20
+    ),
+    plot.title = element_text(size = 26),
+    plot.subtitle = element_text(size = 24, face = "italic"),
+    legend.title = element_text(size = 28),
+    legend.text = element_text(size = 26)
+  )
+save_figure(p_fig4,
+            "4",
+            "dependency_heatmap",
+            width = 28,
+            height = 20)
+```
+```{r fig4_show, fig.width=28, fig.height=20}
+p_fig4
+```
+```{r fig4_numbers}
+rec(
+  "4.2-Fig4",
+  "Bottom-10 products (HS6)",
+  paste(bottom10_data$Product_Code, collapse = ", ")
+)
+rec(
+  "4.2-Fig4",
+  "Bottom-10: number under heading 8524 (recorded media)",
+  sum(substr(bottom10_data$Product_Code, 1, 4) == "8524"),
+  0
+)
+rec("4.2-Fig4",
+    "Bottom-10: CMR range",
+    sprintf(
+      "%.3f-%.3f",
+      min(bottom10_data$D_consolidated),
+      max(bottom10_data$D_consolidated)
+    ))
+rec("4.2-Fig4",
+    "Top-10 products (HS6)",
+    paste(top10_data$Product_Code, collapse = ", "))
+rec("4.2-Fig4", "Products tied at the maximum CMR", sum(abs(
+  summary_data$D_consolidated - max(summary_data$D_consolidated)
+) < 1e-9), 0)
+rec("4.2-Fig4",
+    "Headings of products tied at the maximum CMR",
+    paste(names(table(
+      substr(summary_data$Product_Code[abs(summary_data$D_consolidated -
+                                             max(summary_data$D_consolidated)) < 1e-9], 1, 4)
+    )), collapse = ", "))
+rec("4.2-Fig4",
+    "Top-10: CMR range",
+    sprintf(
+      "%.3f-%.3f",
+      min(top10_data$D_consolidated),
+      max(top10_data$D_consolidated)
+    ))
+# Bananas (080300) and pineapples (080430): CMR and share of cumulative export value
+cum_total <- sum(merged_data$primaryValue, na.rm = TRUE)
+for (cc in c("080300", "080430")) {
+  v <- sum(merged_data$primaryValue[merged_data$Product_Code == cc], na.rm = TRUE)
+  nm <- if (cc == "080300")
+    "Bananas"
+  else
+    "Pineapples"
+  rec("4.2-Fig4",
+      sprintf("%s (%s): CMR", nm, cc),
+      summary_data$D_consolidated[summary_data$Product_Code == cc][1],
+      3)
+  rec(
+    "4.2-Fig4",
+    sprintf("%s: %% of cumulative export value 2002-2024 (all exports)", nm),
+    v / cum_total * 100,
+    1
+  )
+}
+show_section("4.2-Fig4")
+```
+## Table 1 --- Dependency categories across all services (2002--2024)
+
+```{r table1_categories}
+categorize_dependency <- function(score) {
+  case_when(
+    is.na(score)           ~ "ND",
+    score == 0             ~ "Not Applicable",
+    score > 0 & score <= 1 ~ "Very Low",
+    score > 1 & score <= 2 ~ "Low",
+    score > 2 & score <= 3 ~ "Medium",
+    score > 3 & score <= 4 ~ "High",
+    score > 4 & score <= 5 ~ "Very High",
+    TRUE                   ~ "ND"
+  )
+}
+plot_levels <- c("ND",
+                 "Not Applicable",
+                 "Very Low",
+                 "Low",
+                 "Medium",
+                 "High",
+                 "Very High")
+# One observation = product x service x year (all 25 services)
+all_years_summary <- merged_data %>%
+  select(refYear, Product_Code, all_of(cols_to_convert)) %>%
+  distinct(refYear, Product_Code, .keep_all = TRUE) %>%
+  pivot_longer(
+    cols = all_of(cols_to_convert),
+    names_to = "Service",
+    values_to = "Score"
+  ) %>%
+  mutate(Category = categorize_dependency(Score)) %>%
+  count(refYear, Service, Category, name = "Count") %>%
+  complete(refYear,
+           Service,
+           Category = plot_levels,
+           fill = list(Count = 0))
+table1 <- all_years_summary %>%
+  group_by(Category) %>%
+  summarise(Total_Observations = sum(Count), .groups = "drop") %>%
+  mutate(Percentage = round(Total_Observations / sum(Total_Observations) * 100, 1)) %>%
+  arrange(match(Category, rev(plot_levels)))
+write.csv(table1,
+          file.path(out_dir, "Table1_dependency_categories.csv"),
+          row.names = FALSE)
+kable(
+  table1,
+  format.args = list(big.mark = ","),
+  caption = "Table 1. Summary of Dependency Categories Across All Ecosystem Services (2002–2024)",
+  col.names = c("Dependency Category", "Total Observations", "Percentage (%)")
+)
+```
+```{r table1_numbers}
+rec(
+  "4.2-Table1",
+  "Total product-service-year observations",
+  sum(table1$Total_Observations),
+  0
+)
+for (k in seq_len(nrow(table1))) {
+  rec(
+    "4.2-Table1",
+    paste0(table1$Category[k], ": count / %"),
+    sprintf(
+      "%s / %.1f",
+      format(table1$Total_Observations[k], big.mark = ","),
+      table1$Percentage[k]
+    )
+  )
+}
+hvh <- sum(table1$Percentage[table1$Category %in% c("High", "Very High")])
+rec("4.2-Table1", "High + Very High (%)", hvh, 1)
+show_section("4.2-Table1")
+```
+# Section 4.3 --- Export value-weighted CMR
+
+## Share of products by CMR class
+
+```{r numbers_cmr_classes}
+# One CMR per unique HS6 product ever exported 2002-2024.
+# Classes follow Section 3.2: High >= 0.66; Moderate 0.50 <= CMR < 0.66; Low < 0.50.
+cmr_dist <- summary_data %>% filter(!is.na(D_consolidated))
+n_on_boundary <- sum(abs(cmr_dist$D_consolidated - 0.66) < 1e-9)
+if (n_on_boundary > 0) {
+  message(
+    n_on_boundary,
+    " product(s) have CMR exactly 0.66: the full report counted them ",
+    "as Moderate, this script (following Section 3.2) counts them as High."
+  )
+}
+tier_summary <- cmr_dist %>%
+  mutate(
+    Tier = case_when(
+      D_consolidated < 0.50 ~ "Low (<0.50)",
+      D_consolidated < 0.66 ~ "Moderate (0.50-0.66)",
+      TRUE                  ~ "High (>=0.66)"
+    )
+  ) %>%
+  count(Tier) %>%
+  mutate(Share = n / sum(n) * 100)
+ts <- function(t)
+  tier_summary$Share[tier_summary$Tier == t]
+rec("4.3-classes", "Products in Low class (%)", ts("Low (<0.50)"), 1)
+rec("4.3-classes",
+    "Products in Moderate class (%)",
+    ts("Moderate (0.50-0.66)"),
+    1)
+rec("4.3-classes",
+    "Products in High class (%)",
+    ts("High (>=0.66)"),
+    1)
+rec(
+  "4.3-classes",
+  "Portfolio CMR range 2002-2024 (moderate class in every year?)",
+  sprintf(
+    "%.3f-%.3f (%s)",
+    min(summary_data_year$weighted_primary),
+    max(summary_data_year$weighted_primary),
+    ifelse(
+      all(
+        summary_data_year$weighted_primary >= 0.50 &
+          summary_data_year$weighted_primary < 0.66
+      ),
+      "yes",
+      "no"
+    )
+  )
+)
+show_section("4.3-classes")
+```
+## Figure 5 --- Evolution of the CMR
+
+```{r fig5_cmr_evolution}
+p_fig5 <- ggplot(summary_data_year, aes(x = refYear, y = weighted_primary)) +
+  # CMR class thresholds (Section 3.2): high >= 0.66 (orange), moderate >= 0.50 (green)
+  geom_hline(
+    yintercept = 0.66,
+    linetype = "dashed",
+    colour = "darkorange",
+    linewidth = 1
+  ) +
+  geom_hline(
+    yintercept = 0.50,
+    linetype = "dashed",
+    colour = "darkgreen",
+    linewidth = 1
+  ) +
+  geom_line(color = "steelblue", size = 1.5) +
+  geom_point(color = "#08519c", size = 3) +
+  labs(
+    title = paste0(
+      params$country_name,
+      ": Evolution of Consolidated Materiality Rating (2002-2024)"
+    ),
+    subtitle = "Export value-weighted average Consolidated Materiality Rating across all products",
+    x = "Year",
+    y = "Consolidated Materiality Rating (0-1)",
+    caption = paste0(
+      "Formula: Σ(Export Value * D_consolidated) / Σ(Export Value)\n",
+      "D_consolidated = 0.33 Score_1 (breadth) + 0.33 Score_2 (avg intensity) + 0.33 Score_3 (peak dependency)\n",
+      "Water supply excluded from calculation"
+    )
+  ) +
+  theme_minimal(base_size = 26) +
+  theme(
+    axis.text = element_text(size = 22),
+    plot.title = element_text(size = 28),
+    plot.subtitle = element_text(size = 26, face = "italic"),
+    plot.caption = element_text(size = 18, hjust = 0)
+  )
+save_figure(
+  p_fig5,
+  "5",
+  "cmr_temporal_evolution",
+  width = 28,
+  height = 20,
+  print_width = 0.8,
+  drop_caption = TRUE
+)
+```
+```{r fig5_show, fig.width=28, fig.height=20}
+p_fig5
+```
+```{r fig5_periods}
+period_stats <- data.frame(
+  Period = c("2002-2008", "2009-2014", "2015-2020", "2021-2024"),
+  Avg_Score = sapply(list(2002:2008, 2009:2014, 2015:2020, 2021:2024), function(y)
+    mean(summary_data_year$weighted_primary[summary_data_year$refYear %in% y]))
+)
+period_stats$Change_pct <- c(NA,
+                             diff(period_stats$Avg_Score) /
+                               period_stats$Avg_Score[-nrow(period_stats)] * 100)
+kable(
+  period_stats,
+  digits = 3,
+  caption = "Export value-weighted CMR by period",
+  col.names = c("Period", "Average CMR", "Change (%)")
+)
+```
+```{r fig5_numbers}
+for (k in 1:4) {
+  rec(
+    "4.3-Fig5",
+    paste0("Average CMR ", period_stats$Period[k]),
+    period_stats$Avg_Score[k],
+    3
+  )
+  if (k > 1)
+    rec(
+      "4.3-Fig5",
+      paste0("Change vs previous period (%) ", period_stats$Period[k]),
+      period_stats$Change_pct[k],
+      1
+    )
+}
+rec("4.3-Fig5", "CMR 2024", summary_data_year$weighted_primary[summary_data_year$refYear == 2024], 3)
+rec("4.3-Fig5",
+    "Peak year after 2014",
+    as.character(summary_data_year$refYear[summary_data_year$refYear >= 2014][which.max(summary_data_year$weighted_primary[summary_data_year$refYear >= 2014])]))
+rec("4.3-Fig5",
+    "Year of minimum CMR",
+    as.character(summary_data_year$refYear[which.min(summary_data_year$weighted_primary)]))
+rec("4.3-Fig5",
+    "Year of maximum CMR",
+    as.character(summary_data_year$refYear[which.max(summary_data_year$weighted_primary)]))
+show_section("4.3-Fig5")
+```
+## Figure 6 --- Year-over-year change
+
+```{r fig6_yoy}
+dependency_changes <- summary_data_year %>%
+  arrange(refYear) %>%
+  mutate(
+    YoY_Change = weighted_primary - lag(weighted_primary),
+    YoY_Pct = (YoY_Change / lag(weighted_primary)) * 100,
+    Change_Direction = case_when(
+      is.na(YoY_Change) ~ "Baseline",
+      YoY_Change > 0    ~ "Increase",
+      TRUE              ~ "Decrease"
+    )
+  )
+p_fig6 <- ggplot(
+  dependency_changes %>% filter(!is.na(YoY_Change)),
+  aes(x = refYear, y = YoY_Pct, fill = Change_Direction)
+) +
+  geom_col() +
+  geom_hline(yintercept = 0,
+             linetype = "dashed",
+             color = "black") +
+  scale_fill_manual(values = c(
+    "Increase" = "#117733",
+    "Decrease" = "#4575b4"
+  ),
+  name = "Change\nDirection") +
+  labs(
+    title = "Year-over-Year Change in Consolidated Materiality Rating",
+    subtitle = "Percentage change in export value-weighted Consolidated Materiality Rating",
+    x = "Year",
+    y = "Change from Previous Year (%)",
+    caption = "Formula: [(CMR_t - CMR_t-1) / CMR_t-1] * 100%\nCMR = export value-weighted Consolidated Materiality Rating (0–1 scale)"
+  ) +
+  theme_minimal(base_size = 24) +
+  theme(
+    axis.text = element_text(size = 20),
+    plot.title = element_text(size = 26),
+    plot.subtitle = element_text(size = 24, face = "italic"),
+    plot.caption = element_text(size = 18, hjust = 0)
+  )
+save_figure(
+  p_fig6,
+  "6",
+  "year_over_year_changes",
+  width = 28,
+  height = 20,
+  print_width = 0.8,
+  drop_caption = TRUE
+)
+```
+```{r fig6_show, fig.width=28, fig.height=20}
+p_fig6
+```
+```{r fig6_numbers}
+yoy <- dependency_changes %>% filter(!is.na(YoY_Pct))
+inc <- yoy %>% arrange(desc(YoY_Pct)) %>% slice_head(n = 2)
+dec <- yoy %>% arrange(YoY_Pct) %>% slice_head(n = 3)
+rec("4.3-Fig6",
+    "Two largest increases (year: %)",
+    paste(sprintf("%d: %+.1f", inc$refYear, inc$YoY_Pct), collapse = "; "))
+rec("4.3-Fig6",
+    "Three largest declines (year: %)",
+    paste(sprintf("%d: %+.1f", dec$refYear, dec$YoY_Pct), collapse = "; "))
+post18 <- yoy %>% filter(refYear >= 2018)
+rec(
+  "4.3-Fig6",
+  "Negative YoY changes 2018-2024 (count / years)",
+  sprintf("%d / %d", sum(post18$YoY_Pct < 0), nrow(post18))
+)
+show_section("4.3-Fig6")
+```
+## Figure 7 --- CMR vs diversification (1 − HHI)
+
+```{r fig7_correlation}
+cmr_diversification <- summary_data_year %>%
+  select(refYear, weighted_CMR = weighted_primary) %>%
+  inner_join(diversification_by_year %>% select(refYear, Diversification_Index),
+             by = "refYear")
+cor_test_result <- cor.test(
+  cmr_diversification$weighted_CMR,
+  cmr_diversification$Diversification_Index,
+  method = "pearson"
+)
+cor_r <- unname(cor_test_result$estimate)
+cor_p <- cor_test_result$p.value
+cor_p_label <- if (cor_p < 0.001) "p < 0.001" else sprintf("p = %.3f", cor_p)
+p_fig7 <- ggplot(cmr_diversification,
+                 aes(x = Diversification_Index, y = weighted_CMR)) +
+  geom_point(aes(color = refYear), size = 4) +
+  geom_smooth(
+    method = "lm",
+    se = TRUE,
+    color = "black",
+    linewidth = 1
+  ) +
+  scale_color_viridis_c(name = "Year") +
+  labs(
+    title = paste0(
+      "Consolidated Materiality Rating vs. Trade Diversification - ",
+      params$country_name
+    ),
+    subtitle = sprintf(
+      "Pearson correlation across %d years (2002-2024): r = %.2f, %s",
+      nrow(cmr_diversification),
+      cor_r,
+      cor_p_label
+    ),
+    x = "1 - HHI (HHI-based diversification; 0 = concentrated, 1 = diversified)",
+    y = "Export Value-Weighted Consolidated Materiality Rating (0-1)"
+  ) +
+  theme_minimal(base_size = 18) +
+  theme(
+    plot.title = element_text(size = 22),
+    plot.subtitle = element_text(size = 16, face = "italic"),
+    axis.title = element_text(size = 16),
+    axis.text = element_text(size = 14)
+  )
+save_figure(
+  p_fig7,
+  "7",
+  "cmr_diversification_correlation",
+  width = 16,
+  height = 10,
+  print_width = 0.8
+)
+```
+```{r fig7_show, fig.width=16, fig.height=10}
+p_fig7
+```
+```{r fig7_numbers}
+rec("4.3-Fig7", "Pearson r", cor_r, 2)
+rec("4.3-Fig7", "p-value", cor_p_label)   # reported as "p < 0.001" in the article
+rec("4.3-Fig7", "Number of years", nrow(cmr_diversification), 0)
+show_section("4.3-Fig7")
+```
+# Section 4.4 --- Contribution by HS chapter
+
+## Figure 8 --- Evolution by HS chapter and year
+
+```{r fig8_chapter_heatmap}
+chapter_data <- merged_data %>%
+  mutate(HS_Chapter = substr(as.character(Product_Code), 1, 2)) %>%
+  group_by(refYear, HS_Chapter) %>%
+  summarise(
+    Total_Primary_Value = sum(primaryValue, na.rm = TRUE),
+    WtD_Primary_Value   = sum(primaryValue * D_consolidated, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(D_consolidated = WtD_Primary_Value / Total_Primary_Value)   # chapter-level CMR
+yearly_totals <- chapter_data %>%
+  group_by(refYear) %>%
+  summarise(
+    Year_Total_Primary_Value = sum(Total_Primary_Value, na.rm = TRUE),
+    .groups = "drop"
+  )
+chapter_data <- chapter_data %>%
+  left_join(yearly_totals, by = "refYear") %>%
+  mutate(Weighted_Primary_Value = WtD_Primary_Value / Year_Total_Primary_Value)  # contribution
+chapter_order <- chapter_data %>%
+  group_by(HS_Chapter) %>%
+  summarise(
+    mean_contribution = mean(Weighted_Primary_Value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(mean_contribution) %>%
+  pull(HS_Chapter)
+heatmap_chapters <- chapter_data %>%
+  select(refYear,
+         HS_Chapter,
+         Weighted_Primary_Value,
+         D_consolidated,
+         Total_Primary_Value) %>%
+  mutate(refYear = factor(refYear),
+         HS_Chapter = factor(HS_Chapter, levels = c(chapter_order, "TOTAL")))
+heatmap_total <- chapter_data %>%
+  group_by(refYear) %>%
+  summarise(
+    HS_Chapter = "TOTAL",
+    Weighted_Primary_Value = sum(Weighted_Primary_Value, na.rm = TRUE),
+    Total_Primary_Value = sum(Total_Primary_Value, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(refYear = factor(refYear),
+         HS_Chapter = factor(HS_Chapter, levels = c(chapter_order, "TOTAL")))
+scale_min <- min(heatmap_chapters$Weighted_Primary_Value, na.rm = TRUE)
+scale_max <- max(heatmap_chapters$Weighted_Primary_Value, na.rm = TRUE)
+heatmap_chapters <- heatmap_chapters %>%
+  mutate(Scaled_Value = (Weighted_Primary_Value - scale_min) / (scale_max - scale_min))
+total_min <- min(heatmap_total$Weighted_Primary_Value, na.rm = TRUE)
+total_max <- max(heatmap_total$Weighted_Primary_Value, na.rm = TRUE)
+heatmap_total <- heatmap_total %>%
+  mutate(Scaled_Value = (Weighted_Primary_Value - total_min) / (total_max - total_min))
+p_fig8 <- ggplot() +
+  geom_tile(
+    data = heatmap_chapters,
+    aes(x = refYear, y = HS_Chapter, fill = Scaled_Value),
+    color = "white"
+  ) +
+  scale_fill_distiller(
+    palette = "YlOrRd",
+    direction = 1,
+    limits = c(0, 1),
+    name = "Chapter\nIntensity"
+  ) +
+  geom_text(
+    data = heatmap_chapters,
+    aes(
+      x = refYear,
+      y = HS_Chapter,
+      label = sprintf("%.3f", Weighted_Primary_Value)
+    ),
+    size = 5,
+    color = "black"
+  ) +
+  new_scale_fill() +
+  geom_tile(
+    data = heatmap_total,
+    aes(x = refYear, y = HS_Chapter, fill = Scaled_Value),
+    color = "white"
+  ) +
+  scale_fill_viridis_c(limits = c(0, 1),
+                       option = "viridis",
+                       name = "TOTAL\nIntensity") +
+  geom_text(
+    data = heatmap_total,
+    aes(
+      x = refYear,
+      y = HS_Chapter,
+      label = sprintf("%.3f", Weighted_Primary_Value)
+    ),
+    size = 5,
+    color = "red"
+  ) +
+  labs(
+    title = "Evolution of Ecosystem Dependency by HS Chapter and Year",
+    subtitle = "Chapter colors and TOTAL row use independent color scales.",
+    x = "Year",
+    y = "HS Chapter (2-digit)",
+    caption = "Formula: Σ(Export Value × CMR) / Σ(All Export Values)\nCMR = Consolidated Materiality Rating"
+  ) +
+  theme_minimal(base_size = 26) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    axis.text.y = element_text(size = 16),
+    plot.title = element_text(size = 28),
+    plot.subtitle = element_text(
+      size = 26,
+      face = "italic",
+      color = "gray30"
+    ),
+    plot.caption = element_text(size = 20, hjust = 0)
+  )
+save_figure(
+  p_fig8,
+  "8",
+  "evolution_heatmap",
+  width = 28,
+  height = 28,
+  print_width = 0.85,
+  drop_caption = TRUE
+)
+```
+```{r fig8_show, fig.width=28, fig.height=28}
+p_fig8
+```
+```{r fig8_numbers}
+contrib <- function(ch, y) {
+  v <- chapter_data$Weighted_Primary_Value[chapter_data$HS_Chapter == ch &
+                                             chapter_data$refYear == y]
+  if (length(v) == 0)
+    NA_real_
+  else
+    v
+}
+peak <- function(ch) {
+  d <- chapter_data %>% filter(HS_Chapter == ch)
+  sprintf("%.3f in %d", max(d$Weighted_Primary_Value), d$refYear[which.max(d$Weighted_Primary_Value)])
+}
+ch08 <- chapter_data %>% filter(HS_Chapter == "08")
+rec("4.4-Fig8", "Ch. 08 contribution 2002", contrib("08", 2002), 3)
+rec("4.4-Fig8",
+    "Ch. 08: years with contribution > 0.10",
+    sprintf("%d of %d", sum(ch08$Weighted_Primary_Value > 0.10), nrow(ch08)))
+rec("4.4-Fig8", "Ch. 85 contribution 2002", contrib("85", 2002), 3)
+rec("4.4-Fig8", "Ch. 85 peak", peak("85"))
+rec("4.4-Fig8", "Ch. 85 contribution 2015", contrib("85", 2015), 3)
+rec("4.4-Fig8", "Ch. 85 contribution 2024", contrib("85", 2024), 3)
+rec("4.4-Fig8", "Ch. 90 contribution 2002", contrib("90", 2002), 3)
+rec("4.4-Fig8", "Ch. 90 contribution 2024", contrib("90", 2024), 3)
+rec("4.4-Fig8",
+    "Ch. 90 chapter-level CMR 2024",
+    chapter_data$D_consolidated[chapter_data$HS_Chapter == "90" &
+                                  chapter_data$refYear == 2024],
+    3)
+top_by_year <- chapter_data %>% group_by(refYear) %>%
+  slice_max(Weighted_Primary_Value, n = 1) %>% ungroup() %>% filter(refYear >= 2018)
+rec("4.4-Fig8",
+    "Largest contributing chapter, 2018-2024",
+    paste(
+      paste0(top_by_year$refYear, ":", top_by_year$HS_Chapter),
+      collapse = "; "
+    ))
+rec("4.4-Fig8", "Ch. 84 contribution 2002", contrib("84", 2002), 3)
+rec("4.4-Fig8", "Ch. 84 contribution 2009", contrib("84", 2009), 3)
+rec("4.4-Fig8", "Ch. 84 peak", peak("84"))
+rec("4.4-Fig8", "Ch. 84 contribution 2024", contrib("84", 2024), 3)
+# TOTAL row must equal the Figure 5 series
+tot_check <- max(abs(
+  heatmap_total$Weighted_Primary_Value -
+    summary_data_year$weighted_primary[match(as.integer(as.character(heatmap_total$refYear)), summary_data_year$refYear)]
+))
+rec("4.4-Fig8",
+    "Max |TOTAL row - Figure 5 series| (should be 0)",
+    tot_check,
+    6)
+show_section("4.4-Fig8")
+```
+# Appendix B --- CMR excluding cultural services
+
+## Figure B1 --- Main CMR vs CMR excluding cultural services
+
+```{r figB1_cmr_excl_cultural}
+# Last four services in cols_to_convert are the cultural ones (see service_names)
+cultural_services <- tail(cols_to_convert, 4)   # verified in the integrity checks above
+cols_for_consolidated_excl_cult <- setdiff(cols_to_convert, c(water_supply_col, cultural_services))
+Dependence_dataset_combined <- Dependence_dataset_combined %>%
+  rowwise() %>%
+  mutate(
+    .n_dependent_ec = sum(!is.na(c_across(
+      all_of(cols_for_consolidated_excl_cult)
+    )) &
+      c_across(
+        all_of(cols_for_consolidated_excl_cult)
+      ) > 0),
+    n_services_ec = sum(!is.na(c_across(
+      all_of(cols_for_consolidated_excl_cult)
+    ))),
+    Score1_ec = .n_dependent_ec / n_services_ec,
+    Score2_ec = mean(c_across(
+      all_of(cols_for_consolidated_excl_cult)
+    ), na.rm = TRUE) / 5,
+    Score3_ec = max(c_across(
+      all_of(cols_for_consolidated_excl_cult)
+    ), na.rm = TRUE) / 5,
+    D_consolidated_excl_cult = (Score1_ec + Score2_ec + Score3_ec) / 3
+  ) %>%
+  ungroup() %>%
+  select(-.n_dependent_ec)
+merged_data <- merged_data %>%
+  left_join(
+    Dependence_dataset_combined %>% select(hs6, D_consolidated_excl_cult),
+    by = c("Product_Code" = "hs6")
+  )
+summary_data_year_ec <- merged_data %>%
+  group_by(refYear) %>%
+  summarise(
+    weighted_ec = sum(primaryValue * D_consolidated_excl_cult, na.rm = TRUE) /
+      sum(primaryValue[!is.na(D_consolidated_excl_cult)], na.rm = TRUE)
+  ) %>%
+  ungroup()
+cat("Services used in the restricted CMR:",
+    length(cols_for_consolidated_excl_cult),
+    "\n")
+```
+```{r figB1_comparison}
+cmr_comparison <- summary_data_year %>%
+  select(refYear, CMR_full = weighted_primary) %>%
+  left_join(summary_data_year_ec %>% select(refYear, CMR_excl_cultural = weighted_ec),
+            by = "refYear") %>%
+  mutate(
+    difference = CMR_full - CMR_excl_cultural,
+    pct_difference = (difference / CMR_full) * 100
+  )
+p_figB1 <- ggplot(cmr_comparison, aes(x = refYear)) +
+  # CMR class thresholds (Section 3.2): high >= 0.66 (orange), moderate >= 0.50 (green)
+  geom_hline(
+    yintercept = 0.66,
+    linetype = "dashed",
+    colour = "darkorange",
+    linewidth = 1
+  ) +
+  geom_hline(
+    yintercept = 0.50,
+    linetype = "dashed",
+    colour = "darkgreen",
+    linewidth = 1
+  ) +
+  geom_line(aes(y = CMR_full, color = "Main CMR"), size = 1.2) +
+  geom_line(
+    aes(y = CMR_excl_cultural, color = "CMR (excl. cultural)"),
+    size = 1.2,
+    linetype = "dashed"
+  ) +
+  geom_point(aes(y = CMR_full, color = "Main CMR"), size = 2) +
+  geom_point(aes(y = CMR_excl_cultural, color = "CMR (excl. cultural)"), size = 2) +
+  scale_color_manual(values = c(
+    "Main CMR" = "steelblue",
+    "CMR (excl. cultural)" = "darkred"
+  )) +
+  labs(
+    title = "Comparison: Main CMR vs. CMR Excluding Cultural Services",
+    x = "Year",
+    y = "Consolidated Materiality Rating (0-1)",
+    color = "Metric"
+  ) +
+  theme_minimal(base_size = 26) +
+  theme(
+    axis.text = element_text(size = 22),
+    plot.title = element_text(size = 28),
+    plot.subtitle = element_text(size = 24, face = "italic"),
+    plot.caption = element_text(size = 20, hjust = 0),
+    legend.position = "bottom"
+  )
+save_figure(
+  p_figB1,
+  "B1",
+  "cmr_full_vs_excl_cultural",
+  width = 28,
+  height = 20,
+  print_width = 0.8
+)
+```
+```{r figB1_show, fig.width=28, fig.height=20}
+p_figB1
+```
+```{r figB1_numbers}
+rec("App.B", "Mean absolute difference (CMR points)", mean(abs(cmr_comparison$difference)), 3)
+rec("App.B", "Mean absolute difference (% of main CMR)", mean(abs(cmr_comparison$pct_difference)), 1)
+rec("App.B",
+    "Restricted CMR above main CMR in every year",
+    ifelse(
+      all(cmr_comparison$CMR_excl_cultural > cmr_comparison$CMR_full),
+      "yes",
+      "no"
+    ))
+dir_full <- sign(diff(cmr_comparison$CMR_full))
+dir_ec   <- sign(diff(cmr_comparison$CMR_excl_cultural))
+rec(
+  "App.B",
+  "Years where both series move in the same direction",
+  sprintf("%d of %d", sum(dir_full == dir_ec), length(dir_full))
+)
+rec(
+  "App.B",
+  "Pearson r between the two series",
+  cor(cmr_comparison$CMR_full, cmr_comparison$CMR_excl_cultural),
+  3
+)
+show_section("App.B")
+```
+# Number register (all sections)
+
+```{r number_register}
+register <- do.call(rbind, .num_env$rows)
+write.csv(register,
+          file.path(out_dir, "article_numbers.csv"),
+          row.names = FALSE)
+kable(
+  register,
+  row.names = FALSE,
+  col.names = c("Section", "Quantity", "Value")
+)
+```
+```{r session_info}
+sessionInfo()
+```

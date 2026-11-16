@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this code or data, please cite the working paper."
+title: "Mapping Export Dependency on Ecosystem Services: A BACI-ENCORE Methodology Applied to Costa Rica (2002–2024)"
+type: software
+authors:
+  - family-names: Vriz
+    given-names: Gian Luca
+  - family-names: Raes
+    given-names: Leander
+  - family-names: Siikamaki
+    given-names: Juha
+  - family-names: Cojoianu
+    given-names: Theodor
+date-released: 2026-11-16
+license: MIT
+preferred-citation:
+  type: report
+  title: "Mapping Export Dependency on Ecosystem Services: A BACI-ENCORE Methodology Applied to Costa Rica (2002–2024)"
+  authors:
+    - family-names: Vriz
+      given-names: Gian Luca
+    - family-names: Raes
+      given-names: Leander
+    - family-names: Siikamaki
+      given-names: Juha
+    - family-names: Cojoianu
+      given-names: Theodor
+  year: 2026
+  notes: "Working paper"

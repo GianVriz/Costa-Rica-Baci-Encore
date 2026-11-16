@@ -1,0 +1,95 @@
+Section,Quantity,Value
+3.1,"Export transactions (rows), 2002-2024","623,739"
+3.1,Unique HS6 products exported,"4,919"
+3.1,Destination countries,216
+3.1-matched,Transactions matched to ENCORE,"623,074"
+3.1-matched,Matched transactions (% of BACI rows),99.9
+3.1-matched,Unmatched export value (% of total),0.12
+4.1-Fig1,"HS 080300, 2002: % of total exports",13.71
+4.1-Fig1,"HS 080430, 2002: % of total exports",5.80
+4.1-Fig1,"HS 854221, 2002: % of total exports",22.04
+4.1-Fig1,"HS 854221, 2024: % of total exports",14.32
+4.1-Fig1,"HS 901839, 2002: % of total exports",0.18
+4.1-Fig1,"HS 901839, 2024: % of total exports",11.84
+4.1-Fig1,"HS 080300, 2024: % of total exports",6.20
+4.1-Fig1,Rank-1 product by year,2002:854221; 2003:854221; 2004:854221; 2005:854221; 2006:854221; 2007:854229; 2008:854229; 2009:847330; 2010:854229; 2011:854229; 2012:854221; 2013:854221; 2014:854221; 2015:080300; 2016:080300; 2017:080300; 2018:080300; 2019:901839; 2020:901839; 2021:901839; 2022:901890; 2023:854221; 2024:854221
+4.1-Fig2,Agri-food-fishing share 2002 (%),36.7
+4.1-Fig2,Agri-food-fishing share: year of minimum,2012
+4.1-Fig2,Agri-food-fishing share 2024 (%),28.8
+4.1-Fig2,Machinery & electrical share 2002 (%),36.6
+4.1-Fig2,Machinery & electrical share: peak (%),58.6
+4.1-Fig2,Machinery & electrical share: peak year,2012
+4.1-Fig2,Machinery & electrical share 2015 (%),17.2
+4.1-Fig2,Machinery & electrical share 2024 (%),19.8
+4.1-Fig2,Precision & medical share 2002 (%),5.6
+4.1-Fig2,Precision & medical share 2024 (%),38.1
+4.1-Fig3,"1 - HHI, 2002",0.92
+4.1-Fig3,"1 - HHI, 2005 / 2006 / 2007",0.930 / 0.928 / 0.925
+4.1-Fig3,1 - HHI minimum: value,0.83
+4.1-Fig3,1 - HHI minimum: year,2011
+4.1-Fig3,1 - HHI maximum: value,0.96
+4.1-Fig3,1 - HHI maximum: year,2015
+4.1-Fig3,"1 - HHI, 2024",0.934
+4.1-Fig3,"1 - HHI range, 2009-2012",0.83-0.88
+4.1-Fig3,"1 - HHI range, 2015-2024",0.93-0.96
+4.2-Fig4,Bottom-10 products (HS6),"490600, 490400, 852410, 852431, 852432, 852439, 852440, 852451, 852452, 852453"
+4.2-Fig4,Bottom-10: number under heading 8524 (recorded media),8
+4.2-Fig4,Bottom-10: CMR range,0.351-0.361
+4.2-Fig4,Top-10 products (HS6),"030110, 030211, 030212, 030219, 030223, 030229, 030231, 030232, 030233, 030234"
+4.2-Fig4,Products tied at the maximum CMR,36
+4.2-Fig4,Headings of products tied at the maximum CMR,"0301, 0302, 0306, 0307, 0508, 1212, 7101"
+4.2-Fig4,Top-10: CMR range,0.857-0.857
+4.2-Fig4,Bananas (080300): CMR,0.789
+4.2-Fig4,Bananas: % of cumulative export value 2002-2024 (all exports),8.5
+4.2-Fig4,Pineapples (080430): CMR,0.789
+4.2-Fig4,Pineapples: % of cumulative export value 2002-2024 (all exports),7.2
+4.2-Table1,Total product-service-year observations,"1,981,025"
+4.2-Table1,Very High: count / %,"53,402 / 2.7"
+4.2-Table1,High: count / %,"50,509 / 2.5"
+4.2-Table1,Medium: count / %,"407,905 / 20.6"
+4.2-Table1,Low: count / %,"246,908 / 12.5"
+4.2-Table1,Very Low: count / %,"320,226 / 16.2"
+4.2-Table1,Not Applicable: count / %,"865,007 / 43.7"
+4.2-Table1,ND: count / %,"37,068 / 1.9"
+4.2-Table1,High + Very High (%),5.2
+4.3-classes,Products in Low class (%),63.2
+4.3-classes,Products in Moderate class (%),31.4
+4.3-classes,Products in High class (%),5.4
+4.3-classes,Portfolio CMR range 2002-2024 (moderate class in every year?),0.524-0.612 (yes)
+4.3-Fig5,Average CMR 2002-2008,0.559
+4.3-Fig5,Average CMR 2009-2014,0.541
+4.3-Fig5,Change vs previous period (%) 2009-2014,-3.3
+4.3-Fig5,Average CMR 2015-2020,0.606
+4.3-Fig5,Change vs previous period (%) 2015-2020,12.1
+4.3-Fig5,Average CMR 2021-2024,0.583
+4.3-Fig5,Change vs previous period (%) 2021-2024,-3.9
+4.3-Fig5,CMR 2024,0.577
+4.3-Fig5,Peak year after 2014,2017
+4.3-Fig5,Year of minimum CMR,2012
+4.3-Fig5,Year of maximum CMR,2017
+4.3-Fig6,Two largest increases (year: %),2015: +8.5; 2013: +5.4
+4.3-Fig6,Three largest declines (year: %),2021: -2.5; 2009: -2.5; 2010: -2.5
+4.3-Fig6,Negative YoY changes 2018-2024 (count / years),7 / 7
+4.3-Fig7,Pearson r,0.89
+4.3-Fig7,p-value,p < 0.001
+4.3-Fig7,Number of years,23
+4.4-Fig8,Ch. 08 contribution 2002,0.173
+4.4-Fig8,Ch. 08: years with contribution > 0.10,21 of 23
+4.4-Fig8,Ch. 85 contribution 2002,0.127
+4.4-Fig8,Ch. 85 peak,0.207 in 2012
+4.4-Fig8,Ch. 85 contribution 2015,0.065
+4.4-Fig8,Ch. 85 contribution 2024,0.082
+4.4-Fig8,Ch. 90 contribution 2002,0.032
+4.4-Fig8,Ch. 90 contribution 2024,0.214
+4.4-Fig8,Ch. 90 chapter-level CMR 2024,0.562
+4.4-Fig8,"Largest contributing chapter, 2018-2024",2018:08; 2019:90; 2020:90; 2021:90; 2022:90; 2023:90; 2024:90
+4.4-Fig8,Ch. 84 contribution 2002,0.038
+4.4-Fig8,Ch. 84 contribution 2009,0.120
+4.4-Fig8,Ch. 84 peak,0.120 in 2009
+4.4-Fig8,Ch. 84 contribution 2024,0.008
+4.4-Fig8,Max |TOTAL row - Figure 5 series| (should be 0),0.000000
+App.B,Mean absolute difference (CMR points),0.054
+App.B,Mean absolute difference (% of main CMR),9.5
+App.B,Restricted CMR above main CMR in every year,yes
+App.B,Years where both series move in the same direction,22 of 22
+App.B,Pearson r between the two series,0.999
