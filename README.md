@@ -80,7 +80,7 @@ The data are not stored in this repository. Two inputs are needed:
 
 1. **BACI trade data (CEPII), HS02, version 202601 (January 2026 release).** The files are too large
    for GitHub. Download them from the CEPII website,
-   <https://www.cepii.fr/CEPII/en/bdd_modele/presentation.asp?id=37>, and unzip the 23 yearly
+   [<https://www.cepii.fr/CEPII/en/bdd_modele/presentation.asp?id=37>](https://www.cepii.fr/cepii/en/bdd_modele/bdd_modele.asp), and unzip the 23 yearly
    files (2002–2024) and `product_codes_HS02_V202601.csv` into `data/BACI_02/`.
 2. **HS 2002 → ISIC Rev. 4 → ENCORE mapping**, built on the October 2024 version of ENCORE
    (`data/HS2002_ISIC_ENCORE_Dependencies.csv`). Available from the authors on
