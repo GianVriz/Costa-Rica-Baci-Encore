@@ -21,7 +21,7 @@ The BACI files are too large to be stored in this repository, so download them
 from the CEPII website:
 
 1. Go to the BACI page on the CEPII website:
-   <[https://www.cepii.fr/CEPII/en/bdd_modele/presentation.asp?id=37](https://www.cepii.fr/cepii/en/bdd_modele/bdd_modele.asp)>.
+   [https://www.cepii.fr/CEPII/en/bdd_modele/presentation.asp?id=37](https://www.cepii.fr/cepii/en/bdd_modele/bdd_modele.asp).
 2. In the **Download** section, download the **HS02** release, **version 202601** (released January 2026).
 3. Unzip it and copy the 23 yearly files (`BACI_HS02_Y2002_V202601.csv` to
    `BACI_HS02_Y2024_V202601.csv`) and `product_codes_HS02_V202601.csv` into
