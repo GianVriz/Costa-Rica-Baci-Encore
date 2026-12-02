@@ -11,6 +11,7 @@ data/
 │   ├── BACI_HS02_Y2024_V202601.csv
 │   └── product_codes_HS02_V202601.csv
 └── HS2002_ISIC_ENCORE_Dependencies.csv
+└── TableA1_HS_ISIC_mapping_by_vintage.csv
 ```
 
 The script stops with a clear message if a file or a year is missing.
