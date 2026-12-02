@@ -1,0 +1,31 @@
+Vintage,Panel,Mapping_Method,Category,Confidence_group,Count,Percent
+HS2002,Mapping method,DIRECT_MAPPING,Direct mapping,Higher confidence,4346,83.19295558958652
+HS2002,Mapping method,TEXT_MATCHED_HIGH_CONFIDENCE,High confidence,Higher confidence,41,0.7848392036753445
+HS2002,Mapping method,TEXT_MATCHED_MODERATE_CONFIDENCE_AMBIGUOUS,"Moderate confidence, ambiguous",Moderate or low confidence,4,0.07656967840735068
+HS2002,Mapping method,TEXT_MATCHED_LOW_CONFIDENCE_NO_OVERLAP,"Low confidence, limited overlap",Moderate or low confidence,422,8.078101071975498
+HS2002,Mapping method,TEXT_MATCHED_SINGLE_CANDIDATE,Single candidate (no choice needed),Higher confidence,31,0.5934150076569679
+HS2002,Mapping method,MANUAL_REVIEW,Manual review,Higher confidence,79,1.5122511485451762
+HS2002,Mapping method,CPC_MATCHED_HIGH_CONFIDENCE,High confidence (CPC-level match),Higher confidence,247,4.728177641653905
+HS2002,Mapping method,CPC_MATCHED_MODERATE_CONFIDENCE_AMBIGUOUS,"Moderate confidence, ambiguous (CPC-level match)",Moderate or low confidence,54,1.0336906584992342
+HS2002,Mapping method,TOTAL,Total,NA,5224,100
+HS2022,Mapping method,DIRECT_MAPPING,Direct mapping,Higher confidence,5095,90.78759800427655
+HS2022,Mapping method,TEXT_MATCHED_HIGH_CONFIDENCE,High confidence,Higher confidence,132,2.352102637205987
+HS2022,Mapping method,TEXT_MATCHED_MODERATE_CONFIDENCE_AMBIGUOUS,"Moderate confidence, ambiguous",Moderate or low confidence,32,0.5702066999287242
+HS2022,Mapping method,TEXT_MATCHED_LOW_CONFIDENCE_NO_OVERLAP,"Low confidence, limited overlap",Moderate or low confidence,87,1.5502494654312189
+HS2022,Mapping method,TEXT_MATCHED_SINGLE_CANDIDATE,Single candidate (no choice needed),Higher confidence,1,0.01781895937277263
+HS2022,Mapping method,MANUAL_REVIEW,Manual review,Higher confidence,111,1.9779044903777618
+HS2022,Mapping method,CPC_MATCHED_HIGH_CONFIDENCE,High confidence (CPC-level match),Higher confidence,92,1.639344262295082
+HS2022,Mapping method,CPC_MATCHED_MODERATE_CONFIDENCE_AMBIGUOUS,"Moderate confidence, ambiguous (CPC-level match)",Moderate or low confidence,62,1.104775481111903
+HS2022,Mapping method,TOTAL,Total,NA,5612,100
+Combined,Mapping method,DIRECT_MAPPING,Direct mapping,Higher confidence,5641,88.80667506297229
+Combined,Mapping method,TEXT_MATCHED_HIGH_CONFIDENCE,High confidence,Higher confidence,141,2.2197732997481108
+Combined,Mapping method,TEXT_MATCHED_MODERATE_CONFIDENCE_AMBIGUOUS,"Moderate confidence, ambiguous",Moderate or low confidence,33,0.5195214105793451
+Combined,Mapping method,TEXT_MATCHED_LOW_CONFIDENCE_NO_OVERLAP,"Low confidence, limited overlap",Moderate or low confidence,176,2.770780856423174
+Combined,Mapping method,TEXT_MATCHED_SINGLE_CANDIDATE,Single candidate (no choice needed),Higher confidence,6,0.09445843828715365
+Combined,Mapping method,MANUAL_REVIEW,Manual review,Higher confidence,116,1.8261964735516374
+Combined,Mapping method,CPC_MATCHED_HIGH_CONFIDENCE,High confidence (CPC-level match),Higher confidence,150,2.361460957178841
+Combined,Mapping method,CPC_MATCHED_MODERATE_CONFIDENCE_AMBIGUOUS,"Moderate confidence, ambiguous (CPC-level match)",Moderate or low confidence,89,1.401133501259446
+Combined,Mapping method,TOTAL,Total,NA,6352,100
+HS2002,Manual review: category before review,SOURCE_NA,UNSD correspondence gives n/a,NA,79,100
+HS2022,Manual review: category before review,SOURCE_NA,UNSD correspondence gives n/a,NA,111,100
+Combined,Manual review: category before review,SOURCE_NA,UNSD correspondence gives n/a,NA,116,100
