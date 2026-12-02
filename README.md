@@ -10,6 +10,8 @@ dependency ratings through an HS 2002 → ISIC Rev. 4 concordance. It then
 summarises each product's dependency in a Consolidated Materiality Rating (CMR)
 and tracks the export value-weighted CMR of Costa Rica from 2002 to 2024.
 
+Website: https://hs-code-isic-encore-website-xvy7.vercel.app
+
 ## Contents
 
 ```
