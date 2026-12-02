@@ -97,8 +97,7 @@ The data are not stored in this repository. Two inputs are needed, and a third i
    (`data/HS2002_ISIC_ENCORE_Dependencies.csv`). Available from the authors on
    request.
 3. *(Optional)* **Table A.1 input** (`data/TableA1_HS_ISIC_mapping_by_vintage.csv`), written by the
-   HS-to-ISIC mapping pipeline that builds the ENCORE input file. Available from the authors on
-   request. Without it, everything except Table A.1 runs.
+   HS-to-ISIC mapping pipeline that builds the ENCORE input file. Available.
 
 See [`data/README.md`](data/README.md) for the expected folder layout, file
 structure and licences.
