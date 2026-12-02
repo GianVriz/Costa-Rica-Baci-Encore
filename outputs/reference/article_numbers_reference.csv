@@ -12,6 +12,7 @@ Section,Quantity,Value
 4.1-Fig1,"HS 901839, 2002: % of total exports",0.18
 4.1-Fig1,"HS 901839, 2024: % of total exports",11.84
 4.1-Fig1,"HS 080300, 2024: % of total exports",6.20
+4.1-Fig1,"HS 080300 + 080430, 2002: % of total exports",19.51
 4.1-Fig1,Rank-1 product by year,2002:854221; 2003:854221; 2004:854221; 2005:854221; 2006:854221; 2007:854229; 2008:854229; 2009:847330; 2010:854229; 2011:854229; 2012:854221; 2013:854221; 2014:854221; 2015:080300; 2016:080300; 2017:080300; 2018:080300; 2019:901839; 2020:901839; 2021:901839; 2022:901890; 2023:854221; 2024:854221
 4.1-Fig2,Agri-food-fishing share 2002 (%),36.7
 4.1-Fig2,Agri-food-fishing share: year of minimum,2012
@@ -23,6 +24,7 @@ Section,Quantity,Value
 4.1-Fig2,Machinery & electrical share 2024 (%),19.8
 4.1-Fig2,Precision & medical share 2002 (%),5.6
 4.1-Fig2,Precision & medical share 2024 (%),38.1
+4.1-Fig2,Largest sectoral group in 2024 (excluding Others),Precision & Medical Instruments
 4.1-Fig3,"1 - HHI, 2002",0.92
 4.1-Fig3,"1 - HHI, 2005 / 2006 / 2007",0.930 / 0.928 / 0.925
 4.1-Fig3,1 - HHI minimum: value,0.83
@@ -40,18 +42,9 @@ Section,Quantity,Value
 4.2-Fig4,Headings of products tied at the maximum CMR,"0301, 0302, 0306, 0307, 0508, 1212, 7101"
 4.2-Fig4,Top-10: CMR range,0.857-0.857
 4.2-Fig4,Bananas (080300): CMR,0.789
-4.2-Fig4,Bananas: % of cumulative export value 2002-2024 (all exports),8.5
+4.2-Fig4,Bananas: % of cumulative export value 2002-2024 (ENCORE-matched exports),8.5
 4.2-Fig4,Pineapples (080430): CMR,0.789
-4.2-Fig4,Pineapples: % of cumulative export value 2002-2024 (all exports),7.2
-4.2-Table1,Total product-service-year observations,"1,981,025"
-4.2-Table1,Very High: count / %,"53,402 / 2.7"
-4.2-Table1,High: count / %,"50,509 / 2.5"
-4.2-Table1,Medium: count / %,"407,905 / 20.6"
-4.2-Table1,Low: count / %,"246,908 / 12.5"
-4.2-Table1,Very Low: count / %,"320,226 / 16.2"
-4.2-Table1,Not Applicable: count / %,"865,007 / 43.7"
-4.2-Table1,ND: count / %,"37,068 / 1.9"
-4.2-Table1,High + Very High (%),5.2
+4.2-Fig4,Pineapples: % of cumulative export value 2002-2024 (ENCORE-matched exports),7.2
 4.3-classes,Products in Low class (%),63.2
 4.3-classes,Products in Moderate class (%),31.4
 4.3-classes,Products in High class (%),5.4
@@ -67,29 +60,115 @@ Section,Quantity,Value
 4.3-Fig5,Peak year after 2014,2017
 4.3-Fig5,Year of minimum CMR,2012
 4.3-Fig5,Year of maximum CMR,2017
-4.3-Fig6,Two largest increases (year: %),2015: +8.5; 2013: +5.4
-4.3-Fig6,Three largest declines (year: %),2021: -2.5; 2009: -2.5; 2010: -2.5
-4.3-Fig6,Negative YoY changes 2018-2024 (count / years),7 / 7
-4.3-Fig7,Pearson r,0.89
-4.3-Fig7,p-value,p < 0.001
-4.3-Fig7,Number of years,23
-4.4-Fig8,Ch. 08 contribution 2002,0.173
-4.4-Fig8,Ch. 08: years with contribution > 0.10,21 of 23
-4.4-Fig8,Ch. 85 contribution 2002,0.127
-4.4-Fig8,Ch. 85 peak,0.207 in 2012
-4.4-Fig8,Ch. 85 contribution 2015,0.065
-4.4-Fig8,Ch. 85 contribution 2024,0.082
-4.4-Fig8,Ch. 90 contribution 2002,0.032
-4.4-Fig8,Ch. 90 contribution 2024,0.214
-4.4-Fig8,Ch. 90 chapter-level CMR 2024,0.562
-4.4-Fig8,"Largest contributing chapter, 2018-2024",2018:08; 2019:90; 2020:90; 2021:90; 2022:90; 2023:90; 2024:90
-4.4-Fig8,Ch. 84 contribution 2002,0.038
-4.4-Fig8,Ch. 84 contribution 2009,0.120
-4.4-Fig8,Ch. 84 peak,0.120 in 2009
-4.4-Fig8,Ch. 84 contribution 2024,0.008
-4.4-Fig8,Max |TOTAL row - Figure 5 series| (should be 0),0.000000
+4.3-Fig6,Pearson r,0.89
+4.3-Fig6,Conventional p-value (not reported in the article),p < 0.001
+4.3-Fig6,Number of years,23
+4.3-Fig6-robust,"Lag-1 autocorrelation, CMR",0.87
+4.3-Fig6-robust,"Lag-1 autocorrelation, 1 - HHI",0.76
+4.3-Fig6-robust,Effective sample size,4.7
+4.3-Fig6-robust,p-value of r with effective sample size,0.058
+4.3-Fig6-robust,Significance with effective sample size (text: 'significant at the 10% level'),10% level
+4.3-Fig6-robust,First differences: Pearson r,0.81
+4.3-Fig6-robust,First differences: p-value,< 0.001
+4.3-Fig6-robust,First differences: number of changes,22
+4.3-Fig6-robust,Block bootstrap: block length (years),3
+4.3-Fig6-robust,Block bootstrap: replications,"9,999"
+4.3-Fig6-robust,Block bootstrap 95% CI for r,0.81 to 0.95
+4.4-Fig7,Ch. 08 contribution 2002,0.173
+4.4-Fig7,Ch. 08: years with contribution > 0.10,21 of 23
+4.4-Fig7,Ch. 85 contribution 2002,0.127
+4.4-Fig7,Ch. 85 peak,0.207 in 2012
+4.4-Fig7,Ch. 85 contribution 2015,0.065
+4.4-Fig7,Ch. 85 contribution 2024,0.082
+4.4-Fig7,Ch. 90 contribution 2002,0.032
+4.4-Fig7,Ch. 90 contribution 2024,0.214
+4.4-Fig7,Ch. 90 chapter-level CMR 2024,0.562
+4.4-Fig7,"Largest contributing chapter, 2018-2024",2018:08; 2019:90; 2020:90; 2021:90; 2022:90; 2023:90; 2024:90
+4.4-Fig7,Ch. 84 contribution 2002,0.038
+4.4-Fig7,Ch. 84 contribution 2009,0.120
+4.4-Fig7,Ch. 84 peak,0.120 in 2009
+4.4-Fig7,Ch. 84 contribution 2024,0.008
+4.4-Fig7,Max |TOTAL row - Figure 5 series| (should be 0),0.000000
+4.4-Fig7,Chapters shown individually (top to bottom),"08, 85, 90, 84, 21, 09, 20, 39, 06, 30, 07, 40"
+4.4-Fig7,Chapters summed in 'All other chapters',84
+App.A-Combined,Direct mapping: count / %,"5,641 / 88.8"
+App.A-Combined,High confidence: count / %,291 / 4.6
+App.A-Combined,"Moderate confidence, ambiguous: count / %",122 / 1.9
+App.A-Combined,"Low confidence, limited overlap: count / %",176 / 2.8
+App.A-Combined,Single candidate (no choice needed): count / %,6 / 0.1
+App.A-Combined,Manual review: count / %,116 / 1.8
+App.A-Combined,Total: count / %,"6,352 / 100.0"
+App.A-Combined,"Higher-confidence group (direct, high, single candidate, manual): count / %","6,054 / 95.3"
+App.A-Combined,Moderate or low confidence: count / %,298 / 4.7
+App.A-Combined,"Codes resolved by text matching (all tiers, incl. single candidate)",595
+App.A-Combined,  of which resolved at the CPC level,239
+App.A-HS2002,Direct mapping: count / %,"4,346 / 83.2"
+App.A-HS2002,High confidence: count / %,288 / 5.5
+App.A-HS2002,"Moderate confidence, ambiguous: count / %",58 / 1.1
+App.A-HS2002,"Low confidence, limited overlap: count / %",422 / 8.1
+App.A-HS2002,Single candidate (no choice needed): count / %,31 / 0.6
+App.A-HS2002,Manual review: count / %,79 / 1.5
+App.A-HS2002,Total: count / %,"5,224 / 100.0"
+App.A-HS2002,"Higher-confidence group (direct, high, single candidate, manual): count / %","4,744 / 90.8"
+App.A-HS2002,Moderate or low confidence: count / %,480 / 9.2
+App.A-HS2002,"Codes resolved by text matching (all tiers, incl. single candidate)",799
+App.A-HS2002,  of which resolved at the CPC level,301
+App.A-HS2022,Direct mapping: count / %,"5,095 / 90.8"
+App.A-HS2022,High confidence: count / %,224 / 4.0
+App.A-HS2022,"Moderate confidence, ambiguous: count / %",94 / 1.7
+App.A-HS2022,"Low confidence, limited overlap: count / %",87 / 1.6
+App.A-HS2022,Single candidate (no choice needed): count / %,1 / 0.0
+App.A-HS2022,Manual review: count / %,111 / 2.0
+App.A-HS2022,Total: count / %,"5,612 / 100.0"
+App.A-HS2022,"Higher-confidence group (direct, high, single candidate, manual): count / %","5,431 / 96.8"
+App.A-HS2022,Moderate or low confidence: count / %,181 / 3.2
+App.A-HS2022,"Codes resolved by text matching (all tiers, incl. single candidate)",406
+App.A-HS2022,  of which resolved at the CPC level,154
+App.A-HS2002,"Manual review, before review: UNSD correspondence gives n/a (count / %)",79 / 100.0
+App.A-HS2022,"Manual review, before review: UNSD correspondence gives n/a (count / %)",111 / 100.0
+App.A-Combined,"Manual review, before review: UNSD correspondence gives n/a (count / %)",116 / 100.0
 App.B,Mean absolute difference (CMR points),0.054
 App.B,Mean absolute difference (% of main CMR),9.5
 App.B,Restricted CMR above main CMR in every year,yes
 App.B,Years where both series move in the same direction,22 of 22
 App.B,Pearson r between the two series,0.999
+App.B,Years in which the restricted CMR is >= 0.66,"2016, 2017, 2018, 2019"
+App.B,Restricted CMR: peak value,0.667
+App.B,Restricted CMR: peak year,2017
+App.B-FigB2,HVH share 2002,0.176
+App.B-FigB2,HVH share 2024,0.149
+App.B-FigB2,HVH share: range 2002-2024,0.100-0.211
+App.B-FigB2,HVH share: year of minimum,2012
+App.B-FigB2,HVH share: year of maximum,2017
+App.B-FigB2,CMR: year of minimum / maximum,2012 / 2017
+App.B-FigB2,"Pearson r, CMR vs HVH (levels)",0.966
+App.B-FigB2,"Spearman rho, CMR vs HVH (levels)",0.976
+App.B-FigB2,"Pearson r, CMR vs HVH (first differences)",0.994
+App.B-FigB2,Years where both series move in the same direction,22 of 22
+App.B-FigB2,"Water flow regulation / purification: % of export value rated H/VH, 2002",43.4 / 43.1
+App.B-FigB2,"Other regulating and provisioning services (11 services): range, 2002",28.8-31.0
+App.B-FigB2,"Water flow regulation / purification: % of export value rated H/VH, 2024",65.2 / 64.3
+App.B-FigB2,"Other regulating and provisioning services (11 services): range, 2024",19.7-21.5
+App.C-TableC1,Total product-service-year observations,"1,981,025"
+App.C-TableC1,Very High (VH): count / %,"53,402 / 2.7"
+App.C-TableC1,High (H): count / %,"50,509 / 2.5"
+App.C-TableC1,Medium (M): count / %,"407,905 / 20.6"
+App.C-TableC1,Low (L): count / %,"246,908 / 12.5"
+App.C-TableC1,Very Low (VL): count / %,"320,226 / 16.2"
+App.C-TableC1,No Dependency: count / %,"865,007 / 43.7"
+App.C-TableC1,No Data (ND): count / %,"37,068 / 1.9"
+App.C-TableC1,High + Very High (%),5.2
+App.C-FigC1,Two largest increases (year: %),2015: +8.5; 2013: +5.4
+App.C-FigC1,Three largest declines (year: %),2021: -2.5; 2009: -2.5; 2010: -2.5
+App.C-FigC1,Negative YoY changes 2018-2024 (count / years),7 / 7
+3.1-matched,Matched export value with no CMR (% of matched),0.00
+4.1-Fig3,1 - HHI change 2002->2004 (text: 'dipped slightly through 2004'),-0.013
+4.1-Fig3,1 - HHI change 2007->2008 (text: 'holding at a similar level in 2008'),0.002
+4.1-Fig3,1 - HHI change 2013->2014 (text: 'despite a dip in 2014'),-0.012
+4.1-Fig2,Agri-food-fishing share 2012 -> 2017 (text: 'temporary rise between 2013 and 2017'),22.0 -> 44.0
+4.3-Fig5,CMR YoY change 2014 (%) (text: 'broadly unchanged in 2014'),-0.1
+4.3-Fig5,CMR YoY changes 2016 / 2017 (%) (text: 'rose between 2015 and 2017'),+1.4 / +0.9
+4.4-Fig7,Ch. 85 contribution 2015 (4 decimals),0.0651
+4.4-Fig7,Ch. 84 contribution change 2012->2013 (text: 'brief rebound in 2013'),0.0138
+4.2-Fig4,Services rated High/Very High for >= 50% of the products tied at the maximum CMR,Biomass provisioning services (100%); Solid waste remediation services (100%); Soil and sediment retention services (100%); Water purification services (100%); Biological control services (100%); Genetic material services (100%); Global climate regulation services (100%); Water supply services (100%); Nursery population and habitat maintenance services (100%); Storm mitigation services (100%); Water flow regulation services (100%); Rainfall pattern regulation services (100%); Education scientific and research services (100%); Spiritual artistic and symbolic services (100%)
+4.2-Fig4,Number of products tied at the maximum CMR (used in Section 4.2 and the Discussion),36
